@@ -62,6 +62,7 @@ class Listener:
         )
 
         self.client.on_connect = self._on_connect
+        self.client.on_subscribe = self._on_subscribe
         self.client.on_disconnect = self._on_disconnect
         self.client.on_message = self._on
 
@@ -70,20 +71,21 @@ class Listener:
 
         if not self.connected.wait(timeout=15):
             raise RuntimeError(
-                "Listener : connexion initiale au broker impossible"
+                "Listener : abonnement MQTT initial non confirmé"
             )
 
     def _on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code.is_failure:
             return
 
-        result, _ = client.subscribe([
+        client.subscribe([
             ("thermonode/+/data", 0),
             ("thermonode/+/diag", 0),
             ("thermonode/+/ack", 0)
         ])
 
-        if result == mqtt.MQTT_ERR_SUCCESS:
+    def _on_subscribe(self, client, userdata, mid, reason_codes, properties):
+        if reason_codes and all(not code.is_failure for code in reason_codes):
             self.connected.set()
 
     def _on_disconnect(
@@ -135,7 +137,7 @@ class Listener:
     def wait_until_connected(self, timeout_s=15):
         if not self.connected.wait(timeout=timeout_s):
             raise AssertionError(
-                f"Listener non reconnecté après {timeout_s} secondes"
+                f"Listener : réabonnement MQTT non confirmé après {timeout_s} secondes"
             )
 
     def wait_until_max_buffered(self, n, timeout_s=15):

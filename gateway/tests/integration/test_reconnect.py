@@ -29,6 +29,7 @@ def test_ENF05_buffered_measures_are_resent_after_broker_outage(
 
     # Redémarrer le broker.
     broker.start()
+    gateway.wait_until_connected(timeout_s=15)
 
     # Rétablir la liaison du simulateur.
     node.inject_link_state(True)
