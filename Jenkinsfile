@@ -34,7 +34,7 @@ pipeline {
         unstash 'src'
         sh 'mkdir -p reports && make -C firmware clean build'          // -Wall -Wextra -Werror : porte 0 avertissement
         sh 'make -C firmware cross'                                    // compilation croisée Cortex-M0+
-        // TODO (étape 4) : porte budget mémoire ENF-03 -> sh 'make -C firmware size-check'
+        sh 'make -C firmware size-check'
       }
     }
 
@@ -76,8 +76,9 @@ pipeline {
         unstash 'src'; unstash 'rep-fw'; unstash 'rep-gw'
         junit testResults: 'reports/junit-fw.xml,reports/junit-gw.xml', allowEmptyResults: false
         script { if (currentBuild.result == 'UNSTABLE') { error('Tests en échec : build bloqué') } }        // porte : 0 échec
-        recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']]            // TODO (étape 4) : qualityGates branches >= 85 %, criticality FAILURE
-        // TODO (étape 4) : porte traçabilité -> python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md
+        recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']],
+               qualityGates: [[threshold: 85.0, metric: 'BRANCH', criticality: 'FAILURE']]
+        sh 'python3 tools/traceability.py docs/requirements.md reports/junit-fw.xml reports/junit-gw.xml --fail-on-uncovered P1 > reports/traceability.md'
         archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
         stash name: 'tests', includes: 'reports/junit-fw.xml,reports/junit-gw.xml,reports/coverage-fw.*,reports/coverage-gw.xml,reports/traceability.md'
       }

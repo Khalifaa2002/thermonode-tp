@@ -1,0 +1,5 @@
+C-01 | revue de conception | Cible STM32G031K8 documentée dans hal_stm32.c ; compilation croisée Cortex-M0+ vérifiée avec le HAL de substitution.
+C-02 | compilation et tests hors cible | Compilation GCC en C99 avec une couche HAL ; 75 tests Unity réussis sur le build Jenkins #9.
+EI-01 | revue de conception | Le HAL STM32 documente le TMP36 sur PA0 et lit un ADC 12 bits avec une référence de 3,3 V ; les tests EF-02 vérifient la conversion.
+ENF-03 | mesure | make -C firmware size-check : Flash 9912 / 49152 octets et RAM 1640 / 8192 octets.
+ENF-04 | analyse statique | Compilation C99 ; 0 constat résiduel avec l’addon MISRA et les suppressions documentées dans docs/misra-deviations.md.
