@@ -7,6 +7,7 @@ services:
   jenkins:
     build: { context: ., dockerfile: Dockerfile.jenkins }
     image: thermonode-jenkins:1.0
+    restart: unless-stopped
     user: root                      # accès au socket Docker : postes de TP uniquement
     ports: ["8080:8080", "50000:50000"]
     extra_hosts: ["host.docker.internal:host-gateway"]   # la VM vue depuis le conteneur (ports publiés par Compose)
