@@ -324,7 +324,7 @@ void test_no_command_pending_does_nothing(void)
     TEST_ASSERT_EQUAL_INT(0, hal_double_ack_calls()); 
 }
 
-void test_EF01_default_acquisition_period_is_1000ms(void)
+void test_x_default_acquisition_period_is_1000ms(void)
 { 
     TEST_ASSERT_EQUAL_UINT32(NODE_PERIOD_MIN_MS, node_acq_period_ms()); 
     TEST_ASSERT_EQUAL_UINT32(1000, node_acq_period_ms()); 
@@ -372,7 +372,7 @@ int main(void)
     RUN_TEST(test_EI03_command_without_cmd_is_nacked_format);
     RUN_TEST(test_EI03_command_without_value_is_nacked_format);
     RUN_TEST(test_no_command_pending_does_nothing);
-    RUN_TEST(test_EF01_default_acquisition_period_is_1000ms);
+    RUN_TEST(test_x_default_acquisition_period_is_1000ms);
     RUN_TEST(test_EF04_default_hysteresis_is_four_degrees);
     RUN_TEST(test_watchdog_kicked_each_step);
     return UNITY_END();
