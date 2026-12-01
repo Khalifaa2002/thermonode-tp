@@ -9,7 +9,17 @@ RUN pip3 install --break-system-packages --no-cache-dir gcovr==7.2 paho-mqtt==2.
 RUN curl -fsSL -o /tmp/ss.zip https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-6.2.1.4610-linux-x64.zip \
     && unzip -q /tmp/ss.zip -d /opt && ln -s /opt/sonar-scanner-*/bin/sonar-scanner /usr/local/bin/sonar-scanner && rm /tmp/ss.zip
 # Newlib provides the ARM headers, nano.specs and nosys.specs used by make cross.
-RUN apt-get update && apt-get install -y --no-install-recommends libnewlib-arm-none-eabi \
-    && rm -rf /var/lib/apt/lists/*
+# Pin both Ubuntu packages and verify their checksums before installation.
+RUN set -eu; cd /tmp; \
+    base=https://fr.archive.ubuntu.com/ubuntu/pool/universe/n/newlib; \
+    headers=libnewlib-dev_4.4.0.20231231-2_all.deb; \
+    libraries=libnewlib-arm-none-eabi_4.4.0.20231231-2_all.deb; \
+    curl -fsSL --retry 3 --connect-timeout 10 -o "$headers" "$base/$headers"; \
+    curl -fsSL --retry 3 --connect-timeout 10 -o "$libraries" "$base/$libraries"; \
+    printf '%s  %s\n' \
+      f945b12c3abc844e76eebc28cf7d99e9aefd7caec39583116ef29556b3c52414 "$headers" \
+      9af508599193d07c9460897d01a36af46a2707765bd6941e27c6d0747859b0eb "$libraries" | sha256sum -c -; \
+    dpkg -i "$headers" "$libraries"; \
+    rm "$headers" "$libraries"
 WORKDIR /work
 LABEL org.opencontainers.image.title="thermonode-build" org.opencontainers.image.version="1.0"
