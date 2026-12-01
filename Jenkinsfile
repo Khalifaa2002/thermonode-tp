@@ -134,7 +134,10 @@ pipeline {
     }
 
     stage('Promote to pilot fleet') {
-      when { buildingTag() }
+      when {
+        beforeInput true
+        buildingTag()
+      }
       input { message "Déployer ${env.VERSION} sur la flotte pilote ?"; ok 'Déployer'; submitter 'qa-lead' }   // décision humaine = livraison continue
       agent any
       steps {
