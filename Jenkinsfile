@@ -85,6 +85,7 @@ pipeline {
       agent any                                                        // conteneur Jenkins : docker compose + pytest y sont installés (ci/Dockerfile.jenkins)
       steps {
         unstash 'src'
+        sh 'cp tests/scenarios/nominal.csv tests/scenarios/current.csv'
         sh 'docker compose -f ci/compose.test.yaml up -d --build --wait'
         sh "cd gateway && MQTT_HOST=${DOCKER_HOST_IP} pytest tests/integration --junitxml=../reports/junit-int.xml --timeout=180 -m 'not flaky_quarantine'"
       }
