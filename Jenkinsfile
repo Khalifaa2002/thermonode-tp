@@ -18,10 +18,12 @@ pipeline {
     // ---------- 1. SOURCE ------------------------------------------------------------------
     stage('Checkout') {
       agent any
+      options { skipDefaultCheckout() }
       steps {
+        deleteDir()
         checkout scm
         script { env.VERSION = sh(script: 'git describe --tags --always --dirty', returnStdout: true).trim() }
-        stash name: 'src', useDefaultExcludes: false
+        stash name: 'src', excludes: 'reports/**', useDefaultExcludes: false
       }
     }
 
@@ -43,10 +45,10 @@ pipeline {
         unstash 'src'
         sh 'mkdir -p reports && make -C firmware static'               // -> reports/cppcheck.xml (constats : 0 attendu)
         sh 'python3 tools/cppcheck2sonar.py reports/cppcheck.xml > reports/cppcheck-sonar.json'
-        sh 'cd gateway && pylint gateway --exit-zero --output-format=parseable > ../reports/pylint.txt'
+        sh 'pylint --rcfile=gateway/.pylintrc gateway/gateway --exit-zero --output-format=parseable > reports/pylint.txt'
         recordIssues tools: [cppCheck(pattern: 'reports/cppcheck.xml'), pyLint(pattern: 'reports/pylint.txt')],
                      qualityGates: [[threshold: 1, type: 'TOTAL_ERROR', unstable: false]]       // porte : 0 erreur statique
-        stash name: 'static', includes: 'reports/**'
+        stash name: 'static', includes: 'reports/cppcheck.xml,reports/cppcheck-sonar.json,reports/pylint.txt'
       }
     }
 
@@ -72,12 +74,12 @@ pipeline {
       agent { dockerfile { filename 'ci/Dockerfile.build' } }
       steps {
         unstash 'src'; unstash 'rep-fw'; unstash 'rep-gw'
-        junit testResults: 'reports/junit-*.xml', allowEmptyResults: false
+        junit testResults: 'reports/junit-fw.xml,reports/junit-gw.xml', allowEmptyResults: false
         script { if (currentBuild.result == 'UNSTABLE') { error('Tests en échec : build bloqué') } }        // porte : 0 échec
         recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']]            // TODO (étape 4) : qualityGates branches >= 85 %, criticality FAILURE
         // TODO (étape 4) : porte traçabilité -> python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md
         archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
-        stash name: 'tests', includes: 'reports/**'
+        stash name: 'tests', includes: 'reports/junit-fw.xml,reports/junit-gw.xml,reports/coverage-fw.*,reports/coverage-gw.xml,reports/traceability.md'
       }
     }
 
@@ -85,8 +87,7 @@ pipeline {
       agent any                                                        // conteneur Jenkins : docker compose + pytest y sont installés (ci/Dockerfile.jenkins)
       steps {
         unstash 'src'
-        sh 'cp tests/scenarios/nominal.csv tests/scenarios/current.csv'
-        sh 'docker compose -f ci/compose.test.yaml up -d --build --wait'
+        sh 'docker compose -f ci/compose.test.yaml build'
         sh "cd gateway && MQTT_HOST=${DOCKER_HOST_IP} pytest tests/integration --junitxml=../reports/junit-int.xml --timeout=180 -m 'not flaky_quarantine'"
       }
       post { always { sh 'docker compose -f ci/compose.test.yaml down -v'                       // nettoyage même en cas d'échec
