@@ -29,11 +29,9 @@ void node_set_data_period_ms(uint32_t ms) { data_period_ms = ms; }
 uint32_t node_acq_period_ms(void) { return acq_period_ms; }
 node_state_t node_state(void) { return state; }
 uint32_t node_seq(void) { return seq; }
-static volatile unsigned char debug_table[10240];
 
 void node_init(int32_t high_centi, int32_t hyst_centi)
 {
-    debug_table[0] = 1u;
     state = STATE_INIT;
     seq = 0u;
     last_data_ms = hal_clock_ms();
